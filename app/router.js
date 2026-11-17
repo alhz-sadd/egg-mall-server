@@ -83,6 +83,7 @@ module.exports = app => {
   router.put('/api/mobile/account/receipt-info', auth, controller.mobile.user.updateReceiptInfo);
   router.put('/api/mobile/account/password', auth, controller.mobile.user.updatePassword);
   router.put('/api/mobile/account/withdraw-password', auth, controller.mobile.user.updateWithdrawPassword);
+  router.post('/api/mobile/account/verify-withdraw-password', auth, controller.mobile.user.verifyWithdrawPassword);
   router.put('/api/mobile/account/profile', auth, controller.mobile.user.updateProfile);
   router.post('/api/mobile/account/logout', auth, controller.mobile.user.logout);
   router.get('/api/mobile/account/earnings', auth, controller.mobile.user.getUserRevenue); // 避开 getUserRevenue

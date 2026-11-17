@@ -655,16 +655,61 @@ class UserService extends Service {
     }
 
     if (user.user_withdraw_password) {
-      ctx.assert(old_password, 422, ctx.__('withdraw.old_withdraw_pwd_empty'));
-      const isPlain = !user.user_withdraw_password.startsWith('$2a$');
-      const match = isPlain ? old_password === user.user_withdraw_password : await ctx.compare(old_password, user.user_withdraw_password);
-      if (!match) {
-        ctx.throw(422, ctx.__('withdraw.old_withdraw_pwd_error'));
-      }
+      await this.verifyWithdrawPassword(user, old_password);
     }
 
     await user.update({ user_withdraw_password: new_password });
     return this.formatUserData(user);
+  }
+
+  /**
+   * 验证提现密码是否正确
+   * @param {number|Object} user 用户对象或ID
+   * @param {string} password 待验证的明文密码
+   * @return {Promise<boolean>} 是否正确
+   */
+  async verifyWithdrawPassword(user, password) {
+    const { ctx } = this;
+    let userModel = user;
+    if (typeof user === 'number' || typeof user === 'string') {
+      userModel = await this.findUserByIdentifier(user);
+    }
+
+    ctx.assert(userModel, 404, ctx.__('user.user_not_exist'));
+    ctx.assert(password, 422, ctx.__('withdraw.withdraw_pwd_empty'));
+
+    if (!userModel.user_withdraw_password) {
+      ctx.throw(400, ctx.__('withdraw.please_set_withdraw_pwd'));
+    }
+
+    // 兼容多种校验逻辑：
+    // 1. Bcrypt (以 $2a$ 开头)
+    // 2. MD5 (32位 16进制)
+    // 3. 明文 (如初始的 123456)
+    const isBcrypt = userModel.user_withdraw_password.startsWith('$2a$');
+    let match = false;
+
+    if (isBcrypt) {
+      match = await ctx.compare(password, userModel.user_withdraw_password);
+    } else {
+      // 尝试明文比对
+      if (password === userModel.user_withdraw_password) {
+        match = true;
+      } else {
+        // 尝试 MD5 比对 (兼容某些特定版本的逻辑)
+        const crypto = require('crypto');
+        const hashedPwd = crypto.createHash('md5').update(password).digest('hex');
+        if (hashedPwd === userModel.user_withdraw_password) {
+          match = true;
+        }
+      }
+    }
+
+    if (!match) {
+      ctx.throw(422, ctx.__('withdraw.withdraw_pwd_error'));
+    }
+
+    return true;
   }
 
   /**

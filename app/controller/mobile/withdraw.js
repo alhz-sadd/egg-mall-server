@@ -292,6 +292,11 @@ class MobileWithdrawController extends Controller {
       order: [[ 'create_time', 'DESC' ]],
     });
 
+    // 获取用户的当前提现信息（复用收货信息）
+    const userInfo = await ctx.model.SysUser.findByPk(userId, {
+      attributes: [ 'receipt_address', 'receipt_name', 'receipt_phone' ],
+    });
+
     ctx.body = {
       code: 200,
       message: ctx.__('common.fetch_success'),
@@ -300,6 +305,9 @@ class MobileWithdrawController extends Controller {
         total: result.count,
         page: parseInt(page),
         page_size: limit,
+        withdraw_address: userInfo ? userInfo.receipt_address : '',
+        receipt_name: userInfo ? userInfo.receipt_name : '',
+        receipt_phone: userInfo ? userInfo.receipt_phone : '',
       },
     };
   }
@@ -379,6 +387,9 @@ class MobileWithdrawController extends Controller {
         withdraw_first_need_task: withdrawFirstNeedTask,
         withdraw_first_need_identity: withdrawFirstNeedIdentity,
         balance: wallet ? wallet.balance : 0, // 新增：用户余额
+        withdraw_address: user ? user.receipt_address : '', // 新增：用户提现地址
+        receipt_name: user ? user.receipt_name : '', // 新增：用户提现人姓名
+        receipt_phone: user ? user.receipt_phone : '', // 新增：用户提现联系电话
         channels,
       },
     };

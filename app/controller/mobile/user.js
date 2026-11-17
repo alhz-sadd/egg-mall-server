@@ -577,6 +577,31 @@ class UserController extends Controller {
   }
 
   /**
+   * @summary 验证提现密码
+   * @description 验证用户输入的提现密码是否正确
+   * @router post /api/mobile/account/verify-withdraw-password
+   * @request header string Authorization Bearer token
+   * @request body VerifyWithdrawPasswordRequest *body 提现密码信息
+   * @response 200 ApiResponse 验证成功
+   */
+  async verifyWithdrawPassword() {
+    const { ctx, service } = this;
+    const userId = ctx.state.user.id || ctx.state.user.user_id || ctx.state.user.userId;
+    const { password, withdraw_pwd } = ctx.request.body;
+
+    const pwd = password || withdraw_pwd;
+    ctx.assert(pwd, 422, ctx.__('withdraw.withdraw_pwd_empty'));
+
+    await service.user.verifyWithdrawPassword(userId, pwd);
+
+    ctx.body = {
+      code: 200,
+      message: ctx.__('common.verify_success') || '验证成功',
+      data: true,
+    };
+  }
+
+  /**
    * @summary 更新当前用户信息
    * @description 更新当前用户的昵称、头像等资料
    * @router put /api/mobile/users/profile

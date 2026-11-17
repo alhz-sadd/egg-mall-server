@@ -131,6 +131,11 @@ module.exports = {
     images: { type: 'array', required: true, itemType: 'string', example: [ 'https://example.com/rule1.jpg' ], description: '规则图片地址数组' },
   },
 
+  // 验证提现密码
+  VerifyWithdrawPasswordRequest: {
+    password: { type: 'string', required: true, example: '123456', description: '提现密码' },
+  },
+
   // 用户凭证上传
   CredentialRequest: {
     real_name: { type: 'string', required: true, example: '张三', description: '真实姓名' },
