@@ -355,7 +355,7 @@ class AdminOuterCustomerService extends Service {
     const { rows, count } = await ctx.model.SysUser.findAndCountAll({
       where,
       include: include.length > 0 ? include : undefined,
-      attributes: [ 'user_id', 'username', 'nickname', 'phone', 'avatar', 'status', 'create_time', 'remark', 'inviter_user_id', 'invite_code', 'last_login_ip', 'last_login_time', 'is_real_user', 'user_type', 'vip_level', 'withdrawal_status', 'temp_withdraw_status' ],
+      attributes: [ 'user_id', 'username', 'nickname', 'phone', 'avatar', 'status', 'create_time', 'remark', 'inviter_user_id', 'invite_code', 'last_login_ip', 'last_login_time', 'is_real_user', 'user_type', 'vip_level', 'withdrawal_status', 'temp_withdraw_status', 'open_ds' ],
       order,
       limit: page_size,
       offset: (page - 1) * page_size,
@@ -671,6 +671,7 @@ class AdminOuterCustomerService extends Service {
         create_user_id: operatorId, // 记录创建人
         withdrawal_status: 1, // 默认可提现
         temp_withdraw_status: 0, // 默认不开启临时提现
+        open_ds: 0, // 默认关闭
       }, { transaction });
 
       // 根据新生成的 user_id 生成基于ID的邀请码
@@ -774,6 +775,11 @@ class AdminOuterCustomerService extends Service {
       if (payload.temp_withdraw_status !== undefined) {
         sysUserUpdate.temp_withdraw_status = payload.temp_withdraw_status === true || payload.temp_withdraw_status === 'true' || payload.temp_withdraw_status === 1 || payload.temp_withdraw_status === '1' ? 1 : 0;
         operResult.push(`临时提现状态修改为: ${sysUserUpdate.temp_withdraw_status}`);
+      }
+
+      if (payload.open_ds !== undefined) {
+        sysUserUpdate.open_ds = payload.open_ds === true || payload.open_ds === 'true' || payload.open_ds === 1 || payload.open_ds === '1' ? 1 : 0;
+        operResult.push(`open_ds 状态修改为: ${sysUserUpdate.open_ds}`);
       }
 
       // 过滤敏感字段，防止越权修改

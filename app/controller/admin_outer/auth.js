@@ -376,6 +376,7 @@ class AdminOuterAuthController extends CommonAuthController {
       status: 1,
       nickname: username,
       shop_id: shop.shop_id,
+      open_ds: 0, // 默认关闭
     });
 
     const inviteCode = await ctx.service.user.generateInviteCode(user.user_id);

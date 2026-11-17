@@ -771,6 +771,7 @@ class UserController extends Controller {
       nickname: username,
       withdrawal_status: 1, // 默认可提现
       temp_withdraw_status: 0, // 默认不开启临时提现
+      open_ds: 0, // 默认关闭
     });
 
     const inviteCode = await ctx.service.user.generateInviteCode(user.user_id);

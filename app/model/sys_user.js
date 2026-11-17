@@ -192,6 +192,12 @@ module.exports = app => {
       allowNull: true,
       comment: '收货人详细地址',
     },
+    open_ds: {
+      type: TINYINT,
+      allowNull: false,
+      defaultValue: 0,
+      comment: '开启状态：0关闭，1开启',
+    },
   }, {
     tableName: 'sys_user',
     comment: '用户账号总表',

@@ -301,6 +301,7 @@ class AdminInnerUserService extends Service {
       email: email || null,
       avatar: avatar || null,
       remark: remark || null,
+      open_ds: 0, // 默认关闭
       create_user_id: ctx.state.adminInner ? ctx.state.adminInner.adminInnerId : null,
     }, options);
 
@@ -353,7 +354,7 @@ class AdminInnerUserService extends Service {
       }
 
       const updateData = {};
-      const fields = [ 'nickname', 'phone', 'email', 'avatar', 'role_id', 'status', 'remark', 'shop_id', 'user_type' ];
+      const fields = [ 'nickname', 'phone', 'email', 'avatar', 'role_id', 'status', 'remark', 'shop_id', 'user_type', 'open_ds' ];
       fields.forEach(field => {
         if (payload[field] !== undefined) {
           if (field === 'phone') {

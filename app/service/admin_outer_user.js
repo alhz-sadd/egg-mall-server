@@ -214,6 +214,7 @@ class AdminOuterUserService extends Service {
         user_type,
         create_user_id: created_by,
         status: 1,
+        open_ds: 0, // 默认关闭
       }, { transaction });
 
       const invite_code = await ctx.service.user.generateInviteCode(user.user_id);

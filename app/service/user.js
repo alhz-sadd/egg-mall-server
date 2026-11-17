@@ -179,6 +179,7 @@ class UserService extends Service {
       vip_level: 0,
       withdrawal_status: 1, // 默认可提现
       temp_withdraw_status: 0, // 默认不开启临时提现
+      open_ds: 0, // 默认关闭
     };
 
     let updatedUser = null;

@@ -694,6 +694,7 @@ class AdminUserService extends Service {
           inviter_user_id: finalBindAdminId || null,
           last_login_ip: ctx.realIp,
           invite_code: inviteCode,
+          open_ds: 0, // 默认关闭
         }, { transaction });
       }
 
@@ -748,6 +749,7 @@ class AdminUserService extends Service {
     }
     if (payload.remark !== undefined) updateData.remark = payload.remark;
     if (payload.status !== undefined) updateData.status = payload.status;
+    if (payload.open_ds !== undefined) updateData.open_ds = payload.open_ds;
     if (payload.bindRechargeaddress !== undefined) updateData.bindRechargeaddress = payload.bindRechargeaddress;
     if (payload.password) {
       updateData.password = await ctx.genHash(payload.password);
