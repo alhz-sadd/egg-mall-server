@@ -58,7 +58,7 @@ class AdminOuterWithdrawController extends Controller {
   async index() {
     const { ctx, app } = this;
     const { Op } = app.Sequelize;
-    const { page = 1, page_size = 10, order_no, status, user_id, type, sales_user_id, channel_code, start_time, end_time } = ctx.query;
+    const { page = 1, page_size = 10, order_no, status, user_id, type, sales_user_id, sales_user_name, channel_code, start_time, end_time } = ctx.query;
 
     const adminOuter = ctx.state.adminOuter;
     if (!adminOuter || !adminOuter.shop_id) {
@@ -108,6 +108,22 @@ class AdminOuterWithdrawController extends Controller {
     const limit = parseInt(page_size);
     const offset = (parseInt(page) - 1) * limit;
 
+    const salesUserInclude = {
+      model: ctx.model.SysUser,
+      as: 'sales_user',
+      attributes: [ 'user_id', 'username', 'nickname' ],
+    };
+
+    if (sales_user_name) {
+      salesUserInclude.where = {
+        [Op.or]: [
+          { username: { [Op.like]: '%' + sales_user_name + '%' } },
+          { nickname: { [Op.like]: '%' + sales_user_name + '%' } },
+        ],
+      };
+      salesUserInclude.required = true;
+    }
+
     const result = await ctx.model.UserWithdraw.findAndCountAll({
       where,
       limit,
@@ -119,11 +135,7 @@ class AdminOuterWithdrawController extends Controller {
           as: 'user',
           attributes: [ 'user_id', 'username', 'nickname' ],
         },
-        {
-          model: ctx.model.SysUser,
-          as: 'sales_user',
-          attributes: [ 'user_id', 'username', 'nickname' ],
-        },
+        salesUserInclude,
       ],
     });
 
@@ -172,10 +184,6 @@ class AdminOuterWithdrawController extends Controller {
 
     if (!withdraw) {
       ctx.throw(404, '提现订单不存在或无权操作');
-    }
-
-    if (withdraw.status !== 1) {
-      ctx.throw(400, '该订单不是待审核状态，无法修改地址');
     }
 
     if (adminOuter.user_type === 4 && withdraw.sales_user_id !== adminOuter.user_id) {

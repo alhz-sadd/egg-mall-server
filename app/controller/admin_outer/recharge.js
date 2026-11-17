@@ -57,7 +57,7 @@ class AdminOuterRechargeController extends Controller {
   async index() {
     const { ctx, app } = this;
     const { Op } = app.Sequelize;
-    const { page = 1, page_size = 10, order_no, status, user_id, sales_user_id, start_time, end_time } = ctx.query;
+    const { page = 1, page_size = 10, order_no, status, user_id, sales_user_id, sales_user_name, start_time, end_time } = ctx.query;
 
     const adminOuter = ctx.state.adminOuter;
     if (!adminOuter || !adminOuter.shop_id) {
@@ -98,6 +98,22 @@ class AdminOuterRechargeController extends Controller {
     const limit = parseInt(page_size);
     const offset = (parseInt(page) - 1) * limit;
 
+    const salesUserInclude = {
+      model: ctx.model.SysUser,
+      as: 'sales_user',
+      attributes: [ 'user_id', 'username', 'nickname' ],
+    };
+
+    if (sales_user_name) {
+      salesUserInclude.where = {
+        [Op.or]: [
+          { username: { [Op.like]: '%' + sales_user_name + '%' } },
+          { nickname: { [Op.like]: '%' + sales_user_name + '%' } },
+        ],
+      };
+      salesUserInclude.required = true;
+    }
+
     const result = await ctx.model.UserRecharge.findAndCountAll({
       where,
       limit,
@@ -109,11 +125,7 @@ class AdminOuterRechargeController extends Controller {
           as: 'user',
           attributes: [ 'user_id', 'username', 'nickname' ],
         },
-        {
-          model: ctx.model.SysUser,
-          as: 'sales_user',
-          attributes: [ 'user_id', 'username', 'nickname' ],
-        },
+        salesUserInclude,
       ],
     });
 
