@@ -142,7 +142,7 @@ module.exports = appInfo => {
       max: 200, // 应对瞬间峰值，最大连接数提至 200
       min: 10,
       acquire: 60000, // 允许连接排队等待长达 60 秒 (防止直接抛出 TimeoutError)
-      idle: 30000, // 放宽连接空闲释放时间（从 10秒 延长到 30秒，防止频繁重连导致 Aborted connection）
+      idle: 10000, // 放宽连接空闲释放时间（从 10秒 延长到 30秒，防止频繁重连导致 Aborted connection）
     },
     // 自动重试机制，针对 ECONNRESET 或死锁自动重试
     retry: {
