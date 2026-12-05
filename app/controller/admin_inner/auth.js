@@ -8,6 +8,13 @@ class AuthController extends CommonAuthController {
   }
 
   async logout() {
+    const { ctx } = this;
+    const adminInnerId = ctx.state.adminInner ? ctx.state.adminInner.adminInnerId : null;
+    if (adminInnerId) {
+      // 退出登录时主动清除 Redis 中的在线标记
+      const activeTokenKey = `auth:admin_inner:active_token:${adminInnerId}`;
+      await ctx.app.redis.del(activeTokenKey);
+    }
     await this.commonLogout();
   }
 

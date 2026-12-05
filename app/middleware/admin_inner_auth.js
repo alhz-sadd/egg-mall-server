@@ -23,6 +23,15 @@ module.exports = () => {
         ctx.throw(401, '账号已被禁用');
       }
 
+      // --- 安全增强：校验单设备登录 (如果账号在别处登录，当前 Token 将失效) ---
+      const activeTokenKey = `auth:admin_inner:active_token:${adminInner.user_id}`;
+      const activeToken = await ctx.app.redis.get(activeTokenKey);
+      // 如果 Redis 中记录了最新的 Token，且与当前请求的 Token 不一致，说明已被顶下线
+      if (activeToken && activeToken !== tokenValue) {
+        ctx.throw(401, '您的账号已在其他地方登录，当前登录已失效，请重新登录');
+      }
+      // ------------------------------------------------------------------
+
       ctx.state.adminInner = {
         adminInnerId: adminInner.user_id,
         username: adminInner.username,

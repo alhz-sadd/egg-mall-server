@@ -94,6 +94,13 @@ class AdminInnerUserService extends Service {
       ctx.app.config.jwt.secret,
       { expiresIn: ctx.app.config.jwt.adminExpiresIn },
     );
+
+    // --- 安全增强：实现 A 端账号单设备登录 (同一个账号同时只能有一个人在线) ---
+    // 将当前生成的 Token 存入 Redis，后续中间件会校验请求中的 Token 是否与 Redis 中最新的一致
+    const activeTokenKey = `auth:admin_inner:active_token:${adminInner.user_id}`;
+    // 设置过期时间为 7 小时 (与 JWT 过期时间一致)
+    await ctx.app.redis.set(activeTokenKey, accessToken, 'EX', 7 * 3600);
+
     console.log('JWT Secret (Signing):', ctx.app.config.jwt.secret);
 
     return { need_totp: false, accessToken };
@@ -112,6 +119,10 @@ class AdminInnerUserService extends Service {
       ctx.app.config.jwt.secret,
       { expiresIn: ctx.app.config.jwt.adminExpiresIn },
     );
+
+    // --- 安全增强：实现 A 端账号单设备登录 (同一个账号同时只能有一个人在线) ---
+    const activeTokenKey = `auth:admin_inner:active_token:${adminInner.user_id}`;
+    await ctx.app.redis.set(activeTokenKey, accessToken, 'EX', 7 * 3600);
 
     return { accessToken };
   }
