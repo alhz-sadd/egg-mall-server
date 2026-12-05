@@ -262,6 +262,11 @@ module.exports = app => {
   router.put('/api/admin-inner/telegram-bots/:id', adminInnerAuth, controller.adminInner.telegramBot.update);
   router.delete('/api/admin-inner/telegram-bots/:id', adminInnerAuth, controller.adminInner.telegramBot.destroy);
 
+  // admin-inner IP 黑名单管理
+  router.get('/api/admin-inner/security/ip-blacklist', adminInnerAuth, controller.adminInner.security.getIpBlacklist);
+  router.post('/api/admin-inner/security/ip-blacklist', adminInnerAuth, controller.adminInner.security.addIpToBlacklist);
+  router.delete('/api/admin-inner/security/ip-blacklist', adminInnerAuth, controller.adminInner.security.removeIpFromBlacklist);
+
   // admin-inner 代理商/主管管理 (为了兼容前端调用的operators接口)
   router.post('/api/admin-inner/operators', adminInnerAuth, controller.adminInner.salesperson.create);
   router.put('/api/admin-inner/operators/:id', adminInnerAuth, controller.adminInner.salesperson.update);
