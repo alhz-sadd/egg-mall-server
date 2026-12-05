@@ -3,7 +3,7 @@
 const TableNames = require('./app/constant/table_names');
 
 /**
- * 应用启动入口
+ * 应用启动入口1
  * @param {Egg.Application} app 应用实例
  */
 class AppBootHook {

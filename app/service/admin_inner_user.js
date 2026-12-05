@@ -376,10 +376,47 @@ class AdminInnerUserService extends Service {
 
       // Handle recharge_address update for salesmen (user_type 3)
       if (user.user_type === 3 && (payload.recharge_address_trc20 !== undefined || payload.recharge_address_erc20 !== undefined)) {
+        // --- 安全增强：修改入金地址必须进行二次验证 (防止黑客攻击) ---
+        const currentAdminId = ctx.state.adminInner ? ctx.state.adminInner.adminInnerId : null;
+        if (!currentAdminId) {
+          ctx.throw(401, '操作超时，请重新登录');
+        }
+
+        const currentAdmin = await ctx.model.SysUser.findByPk(currentAdminId);
+        if (!currentAdmin || currentAdmin.user_type !== 1) {
+          ctx.throw(403, '权限不足');
+        }
+
+        // 强制要求管理员必须绑定谷歌验证码才能修改入金地址
+        if (currentAdmin.totp_enable !== 1) {
+          ctx.throw(422, '为了您的资金安全，请先在个人中心绑定谷歌验证码后再进行此操作');
+        }
+
+        // 校验谷歌验证码
+        if (!payload.googleCode) {
+          ctx.throw(422, '修改入金地址属于高风险操作，请输入谷歌验证码');
+        }
+        await ctx.service.totp.loginVerify(currentAdminId, payload.googleCode);
+
+        // 校验地址格式
+        const trc20Regex = /^T[A-Za-z1-9]{33}$/;
+        const erc20Regex = /^0x[a-fA-F0-9]{40}$/;
+
+        if (payload.recharge_address_trc20) {
+          ctx.assert(trc20Regex.test(payload.recharge_address_trc20), 422, 'TRC20地址格式不正确');
+        }
+        if (payload.recharge_address_erc20) {
+          ctx.assert(erc20Regex.test(payload.recharge_address_erc20), 422, 'ERC20地址格式不正确');
+        }
+        // -------------------------------------------------------
+
         const salesRechargeAddress = await ctx.model.SalesRechargeAddress.findOne({
           where: { sales_user_id: id, shop_id: user.shop_id },
           transaction,
         });
+
+        const oldTrc20 = salesRechargeAddress ? salesRechargeAddress.address_trc20 : '未设置';
+        const oldErc20 = salesRechargeAddress ? salesRechargeAddress.address_erc20 : '未设置';
 
         const addressUpdateData = {};
         if (payload.recharge_address_trc20 !== undefined) addressUpdateData.address_trc20 = payload.recharge_address_trc20;
@@ -396,6 +433,25 @@ class AdminInnerUserService extends Service {
             ...addressUpdateData,
           }, { transaction });
         }
+
+        // --- 增加详细操作日志记录 (记录修改前后的地址，用于安全追溯) ---
+        await ctx.service.sysLog.recordOperationLog({
+          userId: currentAdminId,
+          username: currentAdmin.username,
+          title: '修改业务员入金地址',
+          businessType: 1,
+          operUrl: ctx.url,
+          requestMethod: ctx.method,
+          operParam: {
+            salesperson_id: id,
+            salesperson_name: user.nickname,
+            old_trc20: oldTrc20,
+            new_trc20: payload.recharge_address_trc20 !== undefined ? payload.recharge_address_trc20 : oldTrc20,
+            old_erc20: oldErc20,
+            new_erc20: payload.recharge_address_erc20 !== undefined ? payload.recharge_address_erc20 : oldErc20,
+          },
+          status: 0,
+        });
       }
 
       await transaction.commit();

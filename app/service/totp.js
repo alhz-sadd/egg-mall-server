@@ -165,7 +165,7 @@ class TotpService extends Service {
    * @return {Promise<void>}
    */
   async loginVerify(userId, inputCode) {
-    const { ctx } = this;
+    const { ctx, app } = this;
     const user = await ctx.model.SysUser.findByPk(userId);
     ctx.assert(user, 401, '用户不存在');
     ctx.assert(user.totp_enable === 1, 422, '未开启谷歌验证');
@@ -192,6 +192,17 @@ class TotpService extends Service {
         token: inputCode,
         window: 1,
       });
+
+      // --- 增加防重放攻击逻辑 (防止黑客截获验证码后在有效期内重复使用) ---
+      if (isValid) {
+        const replayKey = `totp:used:${userId}:${inputCode}`;
+        const isUsed = await app.redis.get(replayKey);
+        if (isUsed) {
+          ctx.throw(422, '验证码已在近期被使用，请稍后再试或等待下一分钟的验证码');
+        }
+        // 设置过期时间为 90 秒，足以覆盖 window=1 的校验范围
+        await app.redis.set(replayKey, '1', 'EX', 90);
+      }
     }
 
     if (!isValid) {
