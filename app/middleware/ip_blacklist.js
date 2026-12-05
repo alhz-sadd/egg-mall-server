@@ -6,14 +6,25 @@
  */
 module.exports = () => {
   return async function ipBlacklist(ctx, next) {
-    const { app, redis } = ctx;
+    const { app } = ctx;
     
     // 获取客户端真实 IP
-    const ip = ctx.realIp;
+    let ip = ctx.realIp;
 
     if (!ip) {
       return await next();
     }
+
+    // IP 标准化处理：去除 IPv6 映射前缀
+    if (ip.startsWith('::ffff:')) {
+      ip = ip.substring(7);
+    }
+    if (ip === '::1' || ip === 'localhost') {
+      ip = '127.0.0.1';
+    }
+
+    // 记录日志：方便调试查看当前请求被解析出的真实 IP
+    ctx.logger.info(`[IP黑名单检查] 访问 IP: ${ip}, URL: ${ctx.url}`);
 
     // 从 Redis 中查询该 IP 是否在黑名单中
     // 使用 Redis Hash 存储，Key 名为 system:ip_blacklist_hash
@@ -24,7 +35,7 @@ module.exports = () => {
       ctx.status = 403;
       ctx.body = {
         code: 403,
-        message: '您的 IP 已被列入黑名单，禁止访问。',
+        message: 'Your IP has been blacklisted and access is prohibited.',
       };
       return;
     }
