@@ -64,18 +64,25 @@ class AdminInnerUserService extends Service {
       ctx.throw(422, '账号或密码错误');
     }
 
-    if (adminInner.totp_enable === 1) {
-      if (!payload.googleCode) {
-        logData.user_id = adminInner.user_id;
-        logData.login_result = 1;
-        logData.remark = '密码校验成功，等待谷歌验证';
-        await ctx.service.sysLog.recordLoginLog(logData);
-        return { need_totp: true, userId: adminInner.user_id };
-      }
-
-      // 直接在此校验谷歌验证码
-      await ctx.service.totp.loginVerify(adminInner.user_id, payload.googleCode);
+    // --- 安全增强：A 端平台管理员必须强制绑定并使用谷歌验证码才能登录 (防止黑客攻击) ---
+    if (adminInner.totp_enable !== 1) {
+      logData.user_id = adminInner.user_id;
+      logData.login_result = 0;
+      logData.remark = '登录失败：A端管理账号未开启谷歌验证';
+      await ctx.service.sysLog.recordLoginLog(logData);
+      ctx.throw(422, '为了您的账号安全，平台管理账号必须先绑定谷歌验证码。请联系超级管理员或在登录页进行绑定操作。');
     }
+
+    if (!payload.googleCode) {
+      logData.user_id = adminInner.user_id;
+      logData.login_result = 1;
+      logData.remark = '密码校验成功，等待谷歌验证';
+      await ctx.service.sysLog.recordLoginLog(logData);
+      return { need_totp: true, userId: adminInner.user_id };
+    }
+
+    // 直接在此校验谷歌验证码
+    await ctx.service.totp.loginVerify(adminInner.user_id, payload.googleCode);
 
     logData.user_id = adminInner.user_id;
     logData.login_result = 1;
