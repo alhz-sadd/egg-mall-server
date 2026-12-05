@@ -6,7 +6,7 @@ class TelegramService extends Service {
   /**
    * 发送 TG 消息
    * @param {String} message 消息文本
-   * @param {Number} shopId 店铺ID (如果你们支持多店铺各自配置TG机器人，可传入此参数查数据库)
+   * @param {Number} shopId 店铺ID (如果为 -1，则强制使用 A 端安全专用通道)
    */
   async sendMessage(message, shopId = 0) {
     const { ctx } = this;
@@ -15,7 +15,11 @@ class TelegramService extends Service {
     let botToken = null;
     let chatId = null;
 
-    if (shopId !== 0) {
+    // --- 安全增强：如果是 shopId 为 -1，则强制使用 A 端安全专用机器人，不读取任何数据库配置 ---
+    if (shopId === -1) {
+      botToken = '8898585021:AAGJDqSMGODU6Yci0luYnF-9mKtU8B0ouAU';
+      chatId = '-5189899310';
+    } else if (shopId !== 0) {
       // 查询店铺配置
       const shopConfig = await ctx.model.ShopConfig.findOne({
         where: { shop_id: shopId },
@@ -26,10 +30,8 @@ class TelegramService extends Service {
       }
     }
 
-    // 如果店铺未配置，或 shopId 为 0，则使用系统全局配置
-    if (!botToken || !chatId) {
-      // 假设 sys_config 中有一个 type 为 telegram 的配置，这里做个简单示例，如果需要可以后续完善
-      // 由于当前 sys_config 表可能没有特定结构，为了不报错，先从配置文件中读取或者直接提示未配置
+    // 如果是 shopId 为 0 (全局通知)，则使用系统配置
+    if (shopId === 0 && (!botToken || !chatId)) {
       botToken = ctx.app.config.telegram ? ctx.app.config.telegram.token : null;
       chatId = ctx.app.config.telegram ? ctx.app.config.telegram.chatId : null;
     }

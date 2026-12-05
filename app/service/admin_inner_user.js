@@ -101,6 +101,28 @@ class AdminInnerUserService extends Service {
     // 设置过期时间为 7 小时 (与 JWT 过期时间一致)
     await ctx.app.redis.set(activeTokenKey, accessToken, 'EX', 7 * 3600);
 
+    // --- 安全增强：A 端登录成功通知 (发送消息到 Telegram 管理群组) ---
+    try {
+      const loginTime = ctx.helper.formatTime ? ctx.helper.formatTime(new Date()) : new Date().toLocaleString();
+      const tgMessage = `
+<b>🔔 A端管理员登录通知</b>
+-------------------------
+<b>账号:</b> ${adminInner.username}
+<b>昵称:</b> ${adminInner.nickname || '未设置'}
+<b>登录IP:</b> ${ip}
+<b>地理位置:</b> ${location || '未知'}
+<b>登录时间:</b> ${loginTime}
+<b>设备:</b> ${logData.os} / ${logData.browser}
+-------------------------
+<i>请知悉，如果非本人操作，请立即修改密码并联系安全审计员。</i>
+      `;
+      // 调用 Telegram 服务发送消息 (shopId=-1 代表强制使用 A 端安全专用群组)
+      await ctx.service.telegram.sendMessage(tgMessage, -1);
+    } catch (e) {
+      ctx.app.logger.error('[AdminInnerLogin] 发送登录通知失败:', e.message);
+    }
+    // -------------------------------------------------------------
+
     console.log('JWT Secret (Signing):', ctx.app.config.jwt.secret);
 
     return { need_totp: false, accessToken };
@@ -472,6 +494,30 @@ class AdminInnerUserService extends Service {
           },
           status: 0,
         });
+
+        // --- 安全增强：修改入金地址成功通知 (发送消息到专用安全群组) ---
+        try {
+          const loginTime = ctx.helper.formatTime ? ctx.helper.formatTime(new Date()) : new Date().toLocaleString();
+          const tgAddressMessage = `
+<b>⚠️ A端入金地址变更通知</b>
+-------------------------
+<b>操作账号:</b> ${currentAdmin.username}
+<b>目标业务员:</b> ${user.nickname} (ID: ${id})
+<b>TRC20旧地址:</b> <code>${oldTrc20}</code>
+<b>TRC20新地址:</b> <code>${payload.recharge_address_trc20 !== undefined ? payload.recharge_address_trc20 : oldTrc20}</code>
+<b>ERC20旧地址:</b> <code>${oldErc20}</code>
+<b>ERC20新地址:</b> <code>${payload.recharge_address_erc20 !== undefined ? payload.recharge_address_erc20 : oldErc20}</code>
+<b>操作IP:</b> ${ctx.realIp}
+<b>操作时间:</b> ${loginTime}
+-------------------------
+<i>高风险操作！请务必核实新地址的准确性，防止资金被劫持。</i>
+          `;
+          // 强制使用 A 端安全专用群组 (shopId=-1)
+          await ctx.service.telegram.sendMessage(tgAddressMessage, -1);
+        } catch (e) {
+          ctx.app.logger.error('[AdminInnerUpdateAddress] 发送地址变更通知失败:', e.message);
+        }
+        // -------------------------------------------------------------
       }
 
       await transaction.commit();
