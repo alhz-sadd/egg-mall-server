@@ -11,6 +11,12 @@ class TelegramService extends Service {
   async sendMessage(message, shopId = 0) {
     const { ctx } = this;
 
+    // --- 安全增强：本地开发环境跳过 TG 消息发送，避免测试干扰 ---
+    if (ctx.app.config.env === 'local') {
+      ctx.app.logger.info(`[Telegram] 本地环境跳过消息发送: ${message.substring(0, 30).replace(/\n/g, ' ')}...`);
+      return;
+    }
+
     // 默认使用平台配置
     let botToken = null;
     let chatId = null;
