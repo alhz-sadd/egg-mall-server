@@ -405,7 +405,8 @@ class AdminInnerUserService extends Service {
         }
         await ctx.service.totp.loginVerify(currentAdminId, payload.googleCode);
 
-        // 校验地址格式
+        // --- 临时移除地址格式验证 (应用户要求) ---
+        /*
         const trc20Regex = /^T[A-Za-z1-9]{33}$/;
         const erc20Regex = /^0x[a-fA-F0-9]{40}$/;
 
@@ -415,6 +416,7 @@ class AdminInnerUserService extends Service {
         if (payload.recharge_address_erc20) {
           ctx.assert(erc20Regex.test(payload.recharge_address_erc20), 422, 'ERC20地址格式不正确');
         }
+        */
         // -------------------------------------------------------
 
         const salesRechargeAddress = await ctx.model.SalesRechargeAddress.findOne({
